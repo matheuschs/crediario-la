@@ -64,7 +64,7 @@ function tableRow(words) {
 
 // letras frequentemente confundidas com dígitos na letra manuscrita
 const DIGIT_CONFUSIONS = { O: '0', Q: '0', D: '0', I: '1', L: '1', Z: '2', E: '3', A: '4', S: '5', G: '6', T: '7', B: '8' };
-function asDigits(s) {
+export function asDigits(s) {
   return String(s ?? '').toUpperCase().replace(/[OQDILZSEAGTB]/g, (ch) => DIGIT_CONFUSIONS[ch] ?? ch)
     .replace(/\D/g, '');
 }

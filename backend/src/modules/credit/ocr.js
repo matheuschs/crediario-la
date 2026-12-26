@@ -5,6 +5,7 @@ import { createWorker, OEM, PSM } from 'tesseract.js';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 import { validCpf } from './import.service.js';
+import { enhanceHandwriting } from './handwriting.js';
 import { parseOCR } from './ocr-parser.js';
 
 // cache do modelo por idioma: baixado uma vez e reutilizado offline nas próximas execuções
@@ -52,11 +53,14 @@ async function prepareVariants(buffer) {
     }
   } catch { /* foto sem borda uniforme: usa a imagem inteira */ }
 
-  return [
-    { image: clean, psm: PSM.SPARSE_TEXT, langs: env.OCR_LANG },
-    { image: binary, psm: PSM.SINGLE_BLOCK, langs: env.OCR_LANG },
-    ...(trimmed ? [{ image: trimmed, psm: PSM.AUTO, langs: env.OCR_LANG }] : []),
-  ];
+  return {
+    clean,
+    variants: [
+      { image: clean, psm: PSM.SPARSE_TEXT, langs: env.OCR_LANG },
+      { image: binary, psm: PSM.SINGLE_BLOCK, langs: env.OCR_LANG },
+      ...(trimmed ? [{ image: trimmed, psm: PSM.AUTO, langs: env.OCR_LANG }] : []),
+    ],
+  };
 }
 
 function scoreParse(raw) {
@@ -101,18 +105,28 @@ function mergeBest(results) {
 
 export async function extractFicha(buffer) {
   try {
-    const variants = await prepareVariants(buffer);
+    const { clean, variants } = await prepareVariants(buffer);
     const results = [];
     for (const v of variants) {
       let raw;
+      let words;
       try {
-        raw = await recognizeVariant(v);
+        ({ raw, words } = await recognizeVariant(v));
       } catch { continue; } // uma passada com falha não invalida as demais
       const score = scoreParse(raw);
-      results.push({ score, raw });
+      results.push({ score, raw, words });
       if (score >= 115) break; // já extraiu CPF, nome, parcelas e total
     }
-    return mergeBest(results);
+    const merged = mergeBest(results);
+    const best = [...results].sort((a, b) => b.score - a.score)[0];
+    const needsHandwriting = !validCpf(String(merged.customer.cpf ?? '').replace(/\D/g, ''))
+      || !merged.customer.full_name
+      || !merged.sheet.total
+      || !merged.sheet.installments;
+    if (needsHandwriting && best?.words?.length) {
+      return enhanceHandwriting(clean, merged, best.words, merged.needs_review);
+    }
+    return merged;
   } catch (e) {
     if (e instanceof AppError) throw e;
     throw new AppError(502, `Não foi possível ler a foto pelo OCR: ${e.message}`);
@@ -131,6 +145,7 @@ async function recognizeVariant(v) {
           words.push({
             text: word.text,
             left: word.bbox.x0, top: word.bbox.y0,
+            right: word.bbox.x1, bottom: word.bbox.y1,
             width: word.bbox.x1 - word.bbox.x0, height: word.bbox.y1 - word.bbox.y0,
             conf: word.confidence,
           });
@@ -138,5 +153,5 @@ async function recognizeVariant(v) {
       }
     }
   }
-  return parseOCR({ text: data.text, words });
+  return { raw: parseOCR({ text: data.text, words }), words };
 }
