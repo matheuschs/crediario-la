@@ -9,4 +9,3 @@ backend/.env
 dist
 backups
 *.dump
-data

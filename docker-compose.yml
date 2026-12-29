@@ -34,9 +34,6 @@ services:
       NODE_ENV: production
       COOKIE_SECURE: "true"
       TRUST_PROXY: "true"
-    volumes:
-      - ocrdata:/app/data
 
 volumes:
   pgdata:
-  ocrdata:
