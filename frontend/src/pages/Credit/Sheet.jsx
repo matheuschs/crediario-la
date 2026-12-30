@@ -167,7 +167,7 @@ export default function Sheet({ customerId, me, methods, onChange }) {
       {error && <p role="alert">{error}</p>}
       <form className="paper grid" key={`c${c.id}`} onSubmit={(e) => { e.preventDefault(); patch(`/customers/${c.id}`, Object.fromEntries(new FormData(e.target))); }}>
         {field('full_name', 'Nome', { required: true, maxLength: 150 })}
-        {field('cpf', 'CPF', { disabled: !admin })}
+        {field('cpf', 'CPF (opcional)', { disabled: !admin })}
         {field('phone', 'Telefone')}
         {field('street', 'Rua')}
         {field('street_number', 'Nº')}
