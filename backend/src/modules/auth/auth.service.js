@@ -4,6 +4,10 @@ import { env } from '../../config/env.js';
 import { pool } from '../../config/database.js';
 import { AppError } from '../../utils/AppError.js';
 
+// validade da sessão: JWT e cookie precisam ter o mesmo prazo
+export const SESSION_TTL_DAYS = 30;
+export const SESSION_TTL_MS = SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+
 // usado quando o e-mail não existe, para o tempo de resposta não revelar isso
 const DUMMY_HASH = bcrypt.hashSync('senha-inexistente', 12);
 
@@ -12,7 +16,7 @@ export async function login({ email, password }) {
   const user = rows[0];
   const ok = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH);
   if (!ok || !user?.active) throw new AppError(401, 'E-mail ou senha incorretos');
-  const token = jwt.sign({ version: user.token_version }, env.JWT_SECRET, { subject: String(user.id), expiresIn: '8h' });
+  const token = jwt.sign({ version: user.token_version }, env.JWT_SECRET, { subject: String(user.id), expiresIn: `${SESSION_TTL_DAYS}d` });
   return { token, user: { id: user.id, name: user.name, email: user.email, role: user.role } };
 }
 

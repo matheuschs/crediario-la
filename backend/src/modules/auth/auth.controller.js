@@ -6,7 +6,7 @@ const cookie = { httpOnly: true, sameSite: env.COOKIE_SAMESITE, secure: env.COOK
 
 export async function login(req, res) {
   const { token, user } = await service.login(req.body);
-  res.cookie(SESSION_COOKIE(), token, { ...cookie, maxAge: 8 * 60 * 60 * 1000 }).json(user);
+  res.cookie(SESSION_COOKIE(), token, { ...cookie, maxAge: service.SESSION_TTL_MS }).json(user);
 }
 
 export async function logout(req, res) {

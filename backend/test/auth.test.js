@@ -51,3 +51,13 @@ test('troca de senha encerra as sessões', async () => {
   assert.equal((await call('/auth/me', { cookie })).status, 401);
   assert.equal((await signIn(emails[0], 'outra-senha-2')).status, 200);
 });
+
+test('sessão e cookie duram 30 dias', async () => {
+  const res = await call('/auth/login', { body: { email: emails[0], password: 'outra-senha-2' } });
+  assert.equal(res.status, 200);
+  const setCookie = res.headers.get('set-cookie');
+  assert.match(setCookie, /Max-Age=2592000/);
+  const token = setCookie.split(';')[0].split('=')[1];
+  const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+  assert.equal(payload.exp - payload.iat, 30 * 24 * 60 * 60);
+});
