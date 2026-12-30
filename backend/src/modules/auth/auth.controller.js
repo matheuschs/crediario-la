@@ -1,4 +1,5 @@
 import { env } from '../../config/env.js';
+import { pool } from '../../config/database.js';
 import { SESSION_COOKIE } from '../../middlewares/auth.middleware.js';
 import * as service from './auth.service.js';
 
@@ -10,6 +11,7 @@ export async function login(req, res) {
 }
 
 export async function logout(req, res) {
+  await pool.query('DELETE FROM notification_subscriptions WHERE user_id = $1', [req.user.id]);
   await service.logout(req.user.id);
   res.clearCookie(SESSION_COOKIE(), cookie).status(204).end();
 }

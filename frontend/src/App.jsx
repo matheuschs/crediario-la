@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Boxes, FileText, HandCoins, KeyRound, LayoutDashboard, LogOut, Package, Receipt, ShieldCheck, ShoppingCart, Truck, UserRound, Wallet } from 'lucide-react';
+import { Bell, Boxes, FileText, HandCoins, KeyRound, LayoutDashboard, LogOut, Package, Receipt, ShieldCheck, ShoppingCart, Truck, UserRound, Wallet } from 'lucide-react';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import { setStoreTimezone } from './utils/dates.js';
 import { api } from './services/api.js';
@@ -15,10 +15,12 @@ import Accounts from './pages/Accounts/Accounts.jsx';
 import Expenses from './pages/Expenses/Expenses.jsx';
 import Users from './pages/Users/Users.jsx';
 import Account from './pages/Account/Account.jsx';
+import Alerts from './pages/Alerts/Alerts.jsx';
+import { registerServiceWorker } from './services/push.js';
 
 // [chave, rótulo, ícone, só empresário]
 const MENU = [
-  ['Operação', [['dashboard', 'Painel', LayoutDashboard, true], ['sales', 'Vendas', ShoppingCart], ['credit', 'Crediário', HandCoins], ['customers', 'Clientes', UserRound]]],
+  ['Operação', [['dashboard', 'Painel', LayoutDashboard, true], ['alerts', 'Alertas', Bell, true], ['sales', 'Vendas', ShoppingCart], ['credit', 'Crediário', HandCoins], ['customers', 'Clientes', UserRound]]],
   ['Estoque', [['products', 'Produtos', Package], ['suppliers', 'Fornecedores', Truck], ['purchases', 'Mercadorias', Boxes, true]]],
   ['Financeiro', [['cash', 'Caixa', Wallet, true], ['accounts', 'Contas', FileText, true], ['expenses', 'Gastos', Receipt, true]]],
   ['Sistema', [['users', 'Usuários', ShieldCheck, true], ['account', 'Minha senha', KeyRound]]],
@@ -27,10 +29,14 @@ const MENU = [
 export default function App() {
   const [user, setUser] = useState(undefined);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState(null);
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab'));
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
-    api('/auth/me').then((u) => { setError(''); setStoreTimezone(u.store_timezone); setUser(u); }).catch((e) => {
+    api('/auth/me').then((u) => {
+      setError(''); setStoreTimezone(u.store_timezone); setUser(u);
+      if (u.role === 'ADMIN') registerServiceWorker();
+    }).catch((e) => {
       setUser(null);
       if (e.status !== 401) setError(e.message);
     });
@@ -53,7 +59,8 @@ export default function App() {
   const admin = user.role === 'ADMIN';
   const current = tab ?? (admin ? 'dashboard' : 'sales');
   const pages = {
-    dashboard: <Dashboard onNavigate={setTab} />, sales: <Sales me={user} />, credit: <Credit me={user} />, purchases: <Purchases onNavigate={setTab} />,
+    dashboard: <Dashboard onNavigate={setTab} />, alerts: <Alerts onNavigate={setTab} onUnread={setUnread} />,
+    sales: <Sales me={user} />, credit: <Credit me={user} />, purchases: <Purchases onNavigate={setTab} />,
     customers: <Records kind="customers" me={user} />, products: <Products me={user} />, suppliers: <Records kind="suppliers" me={user} />,
     cash: <Cash />, accounts: <Accounts />, expenses: <Expenses />, users: <Users me={user} />, account: <Account onChanged={leave} />,
   };
@@ -71,6 +78,7 @@ export default function App() {
                 {visible.map(([key, label, Icon]) => (
                   <button key={key} aria-current={current === key ? 'page' : undefined} onClick={() => { setError(''); setTab(key); }}>
                     <Icon size={18} aria-hidden="true" />{label}
+                    {key === 'alerts' && unread > 0 && <span className="nav-badge">{unread}</span>}
                   </button>
                 ))}
               </div>

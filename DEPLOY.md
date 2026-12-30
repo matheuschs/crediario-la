@@ -62,6 +62,7 @@ Limites do free: 1 GB por projeto, 100 CU-horas/mês, até ~8 GB de RAM, pooler 
    | `STORE_TIMEZONE` | `America/Sao_Paulo` |
    | `DB_POOL_MAX` | `5` |
    | `CORS_ORIGIN` | `https://SEU-APP.vercel.app` (preencha no passo 4) |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | opcional, para notificações push: gere com `cd backend && node -e "console.log(require('web-push').generateVAPIDKeys())"` e use `mailto:seu@email.com` no subject |
 
    **Não defina `PORT`**: a Render injeta a porta e o código já usa `process.env.PORT`.
 

@@ -29,4 +29,8 @@ export const env = z.object({
   PORT: z.coerce.number().default(3001),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Web Push (VAPID): opcional; sem chaves a aba de alertas funciona, mas não envia push
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default('mailto:contato@localhost'),
 }).parse(process.env);

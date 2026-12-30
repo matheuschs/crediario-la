@@ -329,7 +329,8 @@ td small.block { display: block; }
 .desc > span:nth-child(2) { display: grid; min-width: 0; }
 .desc small { color: var(--muted); }
 .dash-icon.sm { width: 2.25rem; height: 2.25rem; }
-.cat { display: inline-block; padding: .15rem .75rem; border-radius: 99px; font-size: .85rem; font-weight: 700; }
+.cat { display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .75rem; border-radius: 99px; font-size: .85rem; font-weight: 700; }
+.nav-badge { margin-left: auto; min-width: 1.35rem; text-align: center; padding: .05rem .4rem; border-radius: 99px; background: var(--alert); color: var(--on-action); font-size: .78rem; font-weight: 700; }
 .cat.teal { background: var(--t-teal-bg); color: var(--t-teal-fg); }
 .cat.green { background: var(--t-green-bg); color: var(--t-green-fg); }
 .cat.amber { background: var(--t-amber-bg); color: var(--t-amber-fg); }

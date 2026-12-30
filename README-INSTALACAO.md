@@ -68,6 +68,20 @@ docker compose exec app npm run migrate --prefix backend
 
 Rode as migrations **antes** de liberar o código novo, quando houver arquivos `.sql` novos.
 
+## Alertas e notificações no celular
+
+A aba **Alertas** (somente empresário) reúne avisos de **parcelas de clientes vencidas** e **contas a pagar vencidas ou a vencer em até 7 dias**. Não há alerta de estoque baixo.
+
+- Para receber notificações push no celular ou desktop, clique em **Ativar notificações** na aba Alertas e permita no navegador. O sistema usa **Web Push com chaves VAPID próprias**, sem Firebase pago e sem enviar dados dos clientes na notificação.
+- **Android (Chrome):** funciona com o site em HTTPS, mesmo sem instalar.
+- **iPhone (Safari):** exige iOS 16.4+ e o site **adicionado à Tela de Início** (Compartilhar → Adicionar à Tela de Início).
+- Configuração opcional no `backend/.env`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` (gere o par com `cd backend && node -e "console.log(require('web-push').generateVAPIDKeys())"`). Sem as chaves, a aba de alertas continua funcionando, só não envia push.
+- Ao sair do sistema, as inscrições push daquele usuário são removidas.
+
+## Dinheiro único
+
+Não há mais separação entre "Dinheiro na loja" e "Banco": todas as entradas e saídas compõem **um único saldo total** exibido no Caixa. A migration `015_dinheiro_unico.sql` consolida os lançamentos existentes e a abertura de saldo; após ela, novos lançamentos usam sempre o local único.
+
 ## Segurança operacional
 
 - Mantenha o sistema operacional, Docker e PostgreSQL atualizados.
