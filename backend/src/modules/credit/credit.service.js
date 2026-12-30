@@ -1,6 +1,7 @@
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 import { insert } from '../../utils/crud.js';
+import { UNIFIED_LOCATION } from '../../utils/cash.js';
 import { customerScore } from './score.js';
 
 const cents = (value) => Math.round(Number(value ?? 0) * 100);
@@ -74,7 +75,7 @@ export async function receiveInstallments(db, customerId, data, user) {
   for (const a of allocations) await insert(db, 'payment_allocations', { payment_id: payment.id, ...a });
   if (!card && !when.history) {
     await insert(db, 'cash_transactions', {
-      direction: 'IN', amount: data.amount, occurred_at: when.ts, money_location: method.code === 'CASH' ? 'DRAWER' : 'BANK',
+      direction: 'IN', amount: data.amount, occurred_at: when.ts, money_location: UNIFIED_LOCATION,
       payment_method_id: data.payment_method_id, source_type: 'PAYMENT', payment_id: payment.id,
       description: 'Recebimento de crediário', user_id: user.id,
     });

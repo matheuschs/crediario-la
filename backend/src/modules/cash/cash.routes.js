@@ -5,12 +5,13 @@ import { env } from '../../config/env.js';
 import { authenticate, requireRole } from '../../middlewares/auth.middleware.js';
 import { AppError } from '../../utils/AppError.js';
 import { insert } from '../../utils/crud.js';
+import { UNIFIED_LOCATION, location } from '../../utils/cash.js';
 import { id, money, required } from '../../utils/fields.js';
 import { idempotent } from '../../utils/idempotency.js';
 
-export const location = z.enum(['DRAWER', 'BANK']);
+export { location };
 const positive = money.refine((v) => Number(v) > 0, 'O valor deve ser maior que zero');
-const opening = z.object({ money_location: location, amount: positive });
+const opening = z.object({ amount: positive, money_location: location.optional() });
 const manual = opening.extend({ direction: z.enum(['IN', 'OUT']), payment_method_id: id, description: required(200) });
 
 export const cashRoutes = Router()
@@ -18,16 +19,16 @@ export const cashRoutes = Router()
   .get('/', async (req, res) => {
     const f = z.object({
       from: z.string().date().optional(), to: z.string().date().optional(),
-      place: location.optional(), direction: z.enum(['IN', 'OUT']).optional(),
+      place: z.string().max(20).optional(), direction: z.enum(['IN', 'OUT']).optional(),
       source: z.enum(['MANUAL', 'PAYMENT', 'OPENING', 'EXPENSE', 'ACCOUNT_PAYMENT']).optional(),
       q: z.string().trim().max(100).optional(),
       page: z.coerce.number().int().min(1).max(100000).default(1),
     }).parse(req.query);
     const balances = await pool.query(
-      `SELECT l.money_location, coalesce(sum(CASE c.direction WHEN 'IN' THEN c.amount ELSE -c.amount END), 0)::numeric(14,2) AS balance,
+      `SELECT $1::text AS money_location,
+         coalesce(sum(CASE c.direction WHEN 'IN' THEN c.amount ELSE -c.amount END), 0)::numeric(14,2) AS balance,
          coalesce(bool_or(c.source_type = 'OPENING'), false) AS opened
-       FROM (VALUES ('DRAWER'), ('BANK')) l(money_location)
-       LEFT JOIN cash_transactions c USING (money_location) GROUP BY l.money_location ORDER BY 1 DESC`,
+       FROM cash_transactions c`, [UNIFIED_LOCATION],
     );
     const params = [];
     const where = [];
@@ -38,10 +39,14 @@ export const cashRoutes = Router()
       if (f.from) add(`(c.occurred_at AT TIME ZONE ${tz})::date >= ?`, f.from);
       if (f.to) add(`(c.occurred_at AT TIME ZONE ${tz})::date <= ?`, f.to);
     }
-    if (f.place) add('c.money_location = ?', f.place);
     if (f.direction) add('c.direction = ?', f.direction);
     if (f.source) add('c.source_type = ?', f.source);
     if (f.q) add('c.description ILIKE ?', `%${f.q.replace(/[\\%_]/g, '\\$&')}%`);
+    const filterParams = [...params];
+    const totals = await pool.query(
+      `SELECT coalesce(sum(CASE WHEN c.direction = 'IN' THEN c.amount ELSE 0 END), 0)::numeric(14,2) AS incoming,
+              coalesce(sum(CASE WHEN c.direction = 'OUT' THEN c.amount ELSE 0 END), 0)::numeric(14,2) AS outgoing
+       FROM cash_transactions c ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`, filterParams);
     const PAGE = 10;
     params.push((f.page - 1) * PAGE);
     const history = await pool.query(
@@ -51,16 +56,20 @@ export const cashRoutes = Router()
        ORDER BY c.id DESC LIMIT ${PAGE} OFFSET $${params.length}`, params);
     const count = history.rows[0]?.total_rows ?? 0;
     res.json({
+      balance: balances.rows[0].balance,
+      opened: balances.rows[0].opened,
       balances: balances.rows,
+      totals: totals.rows[0],
       history: history.rows.map((r) => { delete r.total_rows; return r; }),
       count, page_size: PAGE,
     });
   })
   .post('/opening', idempotent((req, db) => insert(db, 'cash_transactions', {
-    ...opening.parse(req.body), direction: 'IN', source_type: 'OPENING', description: 'Saldo inicial', user_id: req.user.id,
+    ...opening.parse(req.body), money_location: UNIFIED_LOCATION, direction: 'IN',
+    source_type: 'OPENING', description: 'Saldo inicial', user_id: req.user.id,
   })))
   .post('/manual', idempotent((req, db) => insert(db, 'cash_transactions', {
-    ...manual.parse(req.body), source_type: 'MANUAL', user_id: req.user.id,
+    ...manual.parse(req.body), money_location: UNIFIED_LOCATION, source_type: 'MANUAL', user_id: req.user.id,
   })))
   .post('/:id/reverse', idempotent(async (req, db) => {
     const reason = required(150).parse(req.body.reason);

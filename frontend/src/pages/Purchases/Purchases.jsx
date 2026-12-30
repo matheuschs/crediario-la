@@ -3,7 +3,7 @@ import { api } from '../../services/api.js';
 import { asPage } from '../../services/list.js';
 import { useSend } from '../../hooks/useSend.js';
 import useDebounced from '../../hooks/useDebounced.js';
-import { Method, Place, brl } from '../../components/MoneyFields.jsx';
+import { Method, brl } from '../../components/MoneyFields.jsx';
 import { Boxes, FileText, Package, Plus, Receipt, Truck, Wallet } from 'lucide-react';
 import FiltersBar, { range } from '../../components/FiltersBar.jsx';
 import Modal from '../../components/Modal.jsx';
@@ -153,7 +153,7 @@ export default function Purchases({ onNavigate }) {
                   <SearchSelect name="mode" value={mode} onChange={(e) => setMode(e.target.value)}
                     options={pairs({ CASH: 'À vista (sai do caixa agora)', TERM: 'A prazo ou parcelado' })} />
                 </label>
-                {mode === 'CASH' ? <><Method methods={options.methods} /><Place /></> : (
+                {mode === 'CASH' ? <Method methods={options.methods} /> : (
                   <>
                     <label>Primeiro vencimento<input name="due_date" type="date" required /></label>
                     <label>Número de parcelas<input name="installments" type="number" min="1" max="360" defaultValue="1" required /></label>

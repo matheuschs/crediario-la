@@ -7,17 +7,17 @@ import { AppError } from '../../utils/AppError.js';
 import { insert } from '../../utils/crud.js';
 import { id, money, required } from '../../utils/fields.js';
 import { idempotent } from '../../utils/idempotency.js';
-import { location } from '../cash/cash.routes.js';
+import { UNIFIED_LOCATION } from '../../utils/cash.js';
 
 const PAGE = 10;
 const classification = z.enum(['PERSONAL', 'BUSINESS']);
 const expense = z.object({
-  description: required(190), classification, category_id: id, payment_method_id: id, money_location: location,
+  description: required(190), classification, category_id: id, payment_method_id: id,
   amount: money.refine((v) => Number(v) > 0, 'O valor deve ser maior que zero'),
 });
 
 async function create(req, db) {
-  const { money_location, ...data } = expense.parse(req.body);
+  const data = expense.parse(req.body);
   const category = await db.query("SELECT 1 FROM expense_categories WHERE id = $1 AND kind = 'EXPENSE' AND active", [data.category_id]);
   if (!category.rowCount) throw new AppError(422, 'Categoria de gasto inválida');
   // compra no cartão de crédito só afeta o caixa quando a fatura (uma conta) é paga
@@ -25,7 +25,7 @@ async function create(req, db) {
   if (!method.rowCount) throw new AppError(422, 'Gasto no cartão de crédito entra pela fatura, na tela Contas');
   const row = await insert(db, 'expenses', { ...data, user_id: req.user.id });
   await insert(db, 'cash_transactions', {
-    direction: 'OUT', amount: row.amount, money_location, payment_method_id: row.payment_method_id,
+    direction: 'OUT', amount: row.amount, money_location: UNIFIED_LOCATION, payment_method_id: row.payment_method_id,
     source_type: 'EXPENSE', expense_id: row.id, description: row.description, user_id: req.user.id,
   });
   return row;

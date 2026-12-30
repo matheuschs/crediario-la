@@ -8,7 +8,6 @@ import { insert } from '../../utils/crud.js';
 import { id, money, required } from '../../utils/fields.js';
 import { idempotent } from '../../utils/idempotency.js';
 import { transaction } from '../../utils/transaction.js';
-import { location } from '../cash/cash.routes.js';
 import { payAccount, reversePayment } from './accounts.service.js';
 
 const PAGE = 10;
@@ -108,10 +107,9 @@ export const accountsRoutes = Router()
     return { created: rows.length };
   }))
   .post('/:id/payments', idempotent((req, db) => {
-    const data = z.object({ amount: positive, payment_method_id: id, money_location: location }).parse(req.body);
+    const data = z.object({ amount: positive, payment_method_id: id }).parse(req.body);
     return payAccount(db, {
-      accountId: id.parse(req.params.id), amount: data.amount, methodId: data.payment_method_id,
-      moneyLocation: data.money_location, userId: req.user.id,
+      accountId: id.parse(req.params.id), amount: data.amount, methodId: data.payment_method_id, userId: req.user.id,
     });
   }))
   .get('/:id/payments', async (req, res) => {

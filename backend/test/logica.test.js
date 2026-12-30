@@ -194,15 +194,15 @@ test('1.4, 1.5 e 5.3: filtros no servidor, extras negativos e contagem exata', a
 
 test('2.1 e 2.2: idempotência canônica e sem expiração de 7 dias', async () => {
   const key = randomUUID();
-  const first = await call('/cash/opening', {
-    cookie: ctx.admin, headers: { 'Idempotency-Key': key },
-    body: { money_location: 'BANK', amount: '250.00' },
+  const body = { direction: 'IN', amount: '250.00', payment_method_id: ctx.cash.id, description: 'Idempotência canônica' };
+  const first = await call('/cash/manual', {
+    cookie: ctx.admin, headers: { 'Idempotency-Key': key }, body,
   });
   assert.equal(first.status, 201);
-  const second = await fetch(base + '/cash/opening', {
+  const second = await fetch(base + '/cash/manual', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', cookie: ctx.admin, 'Idempotency-Key': key },
-    body: JSON.stringify({ amount: '250.00', money_location: 'BANK' }),
+    body: JSON.stringify({ description: body.description, amount: body.amount, direction: body.direction, payment_method_id: body.payment_method_id }),
   });
   assert.equal(second.status, 201, 'mesmo payload com ordem de chaves diferente deve usar a resposta cacheada');
   assert.equal((await json(second)).id, (await json(first)).id);

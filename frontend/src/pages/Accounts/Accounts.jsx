@@ -8,7 +8,7 @@ import Pager from '../../components/Pager.jsx';
 import Stat from '../../components/Stat.jsx';
 import SearchSelect from '../../components/SearchSelect.jsx';
 import { opt, pairs } from '../../components/options.js';
-import { Method, Place, brl } from '../../components/MoneyFields.jsx';
+import { Method, brl } from '../../components/MoneyFields.jsx';
 import { iconFor, toneFor } from '../../components/category.js';
 
 const CLASSES = { BUSINESS: 'Loja', PERSONAL: 'Pessoal' };
@@ -192,7 +192,6 @@ export default function Accounts() {
                   <form key={detail.id + detail.balance} onSubmit={submit(`/accounts/${open.id}/payments`)}>
                     <label>Valor a pagar<input name="amount" inputMode="decimal" defaultValue={detail.balance} required /></label>
                     <Method methods={options.methods} />
-                    <Place />
                     <div className="form-actions"><button disabled={busy}>Pagar</button></div>
                   </form>
                   <p><button type="button" disabled={busy} onClick={async () => { if (await send(`/accounts/${open.id}/cancel`, {})) setOpen(null); }}>Cancelar esta conta</button></p>

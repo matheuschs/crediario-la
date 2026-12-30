@@ -7,7 +7,7 @@ import Modal from '../../components/Modal.jsx';
 import PageHero from '../../components/PageHero.jsx';
 import Pager from '../../components/Pager.jsx';
 import Stat from '../../components/Stat.jsx';
-import { Method, Place, brl } from '../../components/MoneyFields.jsx';
+import { Method, brl } from '../../components/MoneyFields.jsx';
 import { iconFor, toneFor } from '../../components/category.js';
 import SearchSelect from '../../components/SearchSelect.jsx';
 import { opt, pairs } from '../../components/options.js';
@@ -157,7 +157,6 @@ export default function Expenses() {
               options={opt(options.categories.filter((c) => c.classification === kind))} /></label>
             <label>Valor<input name="amount" inputMode="decimal" required /></label>
             <Method methods={options.methods} />
-            <Place />
             <div className="form-actions"><button disabled={busy}>Registrar gasto</button><button type="button" onClick={close}>Cancelar</button></div>
           </form>
         </Modal>

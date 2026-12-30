@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js';
 import { insert } from '../../utils/crud.js';
+import { UNIFIED_LOCATION } from '../../utils/cash.js';
 import { moveStock } from '../stock/stock.service.js';
 
 const cents = (value) => Math.round(Number(value) * 100);
@@ -43,9 +44,9 @@ export async function saveDraft(db, id, { items, customer_id, discount }, user) 
   return rows[0];
 }
 
-async function toCash(db, payment, location, userId, saleId) {
+async function toCash(db, payment, userId, saleId) {
   await insert(db, 'cash_transactions', {
-    direction: 'IN', amount: payment.received_amount, money_location: location, payment_method_id: payment.payment_method_id,
+    direction: 'IN', amount: payment.received_amount, money_location: UNIFIED_LOCATION, payment_method_id: payment.payment_method_id,
     source_type: 'PAYMENT', payment_id: payment.id, description: saleId ? `Venda nº ${saleId}` : 'Recebimento de crediário', user_id: userId,
   });
 }
@@ -84,7 +85,7 @@ export async function confirm(db, id, { payments, plan }, user) {
       sale_id: id, ...data, user_id: userId, status: card ? 'PENDING' : 'VALID',
       paid_at: card ? null : new Date(), received_amount: card ? null : data.amount,
     });
-    if (!card) await toCash(db, payment, method.code === 'CASH' ? 'DRAWER' : 'BANK', userId, id);
+    if (!card) await toCash(db, payment, userId, id);
   }
   await db.query("UPDATE sales SET status = 'CONFIRMED', sold_at = now() WHERE id = $1", [id]);
   return { id, status: 'CONFIRMED' };
@@ -96,7 +97,7 @@ export async function receive(db, paymentId, amount, userId) {
   const received = amount ?? payment.amount;
   if (cents(received) > cents(payment.amount)) throw new AppError(422, 'O valor recebido é maior que o da venda');
   await db.query("UPDATE payments SET status = 'VALID', paid_at = now(), received_amount = $2 WHERE id = $1", [paymentId, received]);
-  await toCash(db, { ...payment, received_amount: received }, 'BANK', userId, payment.sale_id);
+  await toCash(db, { ...payment, received_amount: received }, userId, payment.sale_id);
   return { id: paymentId, status: 'VALID' };
 }
 

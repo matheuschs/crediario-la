@@ -1,7 +1,8 @@
 import { AppError } from '../../utils/AppError.js';
 import { insert } from '../../utils/crud.js';
+import { UNIFIED_LOCATION } from '../../utils/cash.js';
 
-export async function payAccount(db, { accountId, amount, methodId, moneyLocation, userId }) {
+export async function payAccount(db, { accountId, amount, methodId, userId }) {
   const { rows: [account] } = await db.query('SELECT * FROM accounts_payable WHERE id = $1 FOR UPDATE', [accountId]);
   if (!account || account.status !== 'ACTIVE') throw new AppError(422, 'Conta não encontrada ou cancelada');
   const { rows: [check] } = await db.query('SELECT balance >= $2::numeric AS fits FROM v_account_balances WHERE id = $1', [accountId, amount]);
@@ -11,7 +12,7 @@ export async function payAccount(db, { accountId, amount, methodId, moneyLocatio
   if (!method) throw new AppError(422, 'Forma de pagamento não permitida para contas');
   const payment = await insert(db, 'account_payments', { account_id: accountId, payment_method_id: methodId, amount, user_id: userId });
   await insert(db, 'cash_transactions', {
-    direction: 'OUT', amount, money_location: moneyLocation, payment_method_id: methodId, source_type: 'ACCOUNT_PAYMENT',
+    direction: 'OUT', amount, money_location: UNIFIED_LOCATION, payment_method_id: methodId, source_type: 'ACCOUNT_PAYMENT',
     account_payment_id: payment.id, description: account.description, user_id: userId,
   });
   return payment;

@@ -5,7 +5,6 @@ import { authenticate, requireRole } from '../../middlewares/auth.middleware.js'
 import { AppError } from '../../utils/AppError.js';
 import { id, money, required } from '../../utils/fields.js';
 import { idempotent } from '../../utils/idempotency.js';
-import { location } from '../cash/cash.routes.js';
 import * as service from './purchases.service.js';
 
 const draft = z.object({
@@ -19,7 +18,7 @@ const draft = z.object({
     .refine((items) => new Set(items.map((i) => i.product_id)).size === items.length, 'Há produto repetido nos itens'),
 });
 const payment = z.discriminatedUnion('mode', [
-  z.object({ mode: z.literal('CASH'), payment_method_id: id, money_location: location }),
+  z.object({ mode: z.literal('CASH'), payment_method_id: id }),
   z.object({ mode: z.literal('TERM'), installments: z.coerce.number().int().min(1).max(360), due_date: z.string().date('Informe o vencimento') }),
 ]);
 

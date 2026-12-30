@@ -60,7 +60,7 @@ export async function confirm(db, id, payment, userId) {
   );
   if (accounts.length > 1) await db.query('UPDATE accounts_payable SET series_id = $1 WHERE id = ANY($2)', [Math.min(...accounts.map((a) => Number(a.id))), accounts.map((a) => a.id)]);
   if (payment.mode === 'CASH') {
-    await payAccount(db, { accountId: accounts[0].id, amount: accounts[0].amount, methodId: payment.payment_method_id, moneyLocation: payment.money_location, userId });
+    await payAccount(db, { accountId: accounts[0].id, amount: accounts[0].amount, methodId: payment.payment_method_id, userId });
   }
   await db.query("UPDATE purchases SET status = 'CONFIRMED', confirmed_at = now() WHERE id = $1", [id]);
   return { id, status: 'CONFIRMED' };

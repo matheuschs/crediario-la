@@ -62,7 +62,7 @@ test('vendas: desconto, formas de pagamento, cartão a receber e cancelamento', 
   assert.equal(await drawer(), '50.00');
   const [pending] = await get('/sales/receivables');
   await call(`/sales/payments/${pending.id}/receive`, { amount: '39' });
-  assert.equal((await get('/cash')).balances.find((b) => b.money_location === 'BANK').balance, '39.00');
+  assert.equal((await get('/cash')).balances[0].balance, '89.00');
 
   cookie = operator;
   assert.equal((await call(`/sales/${sale.id}/cancel`, { reason: 'x' })).status, 403);
