@@ -7,9 +7,8 @@ export async function payAccount(db, { accountId, amount, methodId, userId }) {
   if (!account || account.status !== 'ACTIVE') throw new AppError(422, 'Conta não encontrada ou cancelada');
   const { rows: [check] } = await db.query('SELECT balance >= $2::numeric AS fits FROM v_account_balances WHERE id = $1', [accountId, amount]);
   if (!check.fits) throw new AppError(422, 'O valor é maior que o saldo da conta');
-  // no cartão de crédito o dinheiro só sai quando a fatura é paga
-  const { rows: [method] } = await db.query("SELECT 1 FROM payment_methods WHERE id = $1 AND active AND code <> 'CREDIT_CARD'", [methodId]);
-  if (!method) throw new AppError(422, 'Forma de pagamento não permitida para contas');
+  const { rows: [method] } = await db.query('SELECT 1 FROM payment_methods WHERE id = $1 AND active', [methodId]);
+  if (!method) throw new AppError(422, 'Forma de pagamento inválida');
   const payment = await insert(db, 'account_payments', { account_id: accountId, payment_method_id: methodId, amount, user_id: userId });
   await insert(db, 'cash_transactions', {
     direction: 'OUT', amount, money_location: UNIFIED_LOCATION, payment_method_id: methodId, source_type: 'ACCOUNT_PAYMENT',

@@ -60,4 +60,9 @@ test('caixa e contas', async () => {
   assert.equal((await get('/cash')).balances[0].balance, '960.00');
   assert.equal((await get('/accounts')).rows[0].balance, '60.00');
   assert.equal((await get('/accounts/summary')).open, '260.00');
+
+  // cartão de crédito também é aceito para pagar conta e debita do saldo único
+  const credit = methods.find((m) => m.code === 'CREDIT_CARD');
+  assert.equal((await call(path, { amount: '60', payment_method_id: credit.id })).status, 201);
+  assert.equal((await get('/cash')).balances[0].balance, '900.00');
 });

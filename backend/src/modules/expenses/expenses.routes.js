@@ -20,9 +20,8 @@ async function create(req, db) {
   const data = expense.parse(req.body);
   const category = await db.query("SELECT 1 FROM expense_categories WHERE id = $1 AND kind = 'EXPENSE' AND active", [data.category_id]);
   if (!category.rowCount) throw new AppError(422, 'Categoria de gasto inválida');
-  // compra no cartão de crédito só afeta o caixa quando a fatura (uma conta) é paga
-  const method = await db.query("SELECT 1 FROM payment_methods WHERE id = $1 AND active AND code <> 'CREDIT_CARD'", [data.payment_method_id]);
-  if (!method.rowCount) throw new AppError(422, 'Gasto no cartão de crédito entra pela fatura, na tela Contas');
+  const method = await db.query('SELECT 1 FROM payment_methods WHERE id = $1 AND active', [data.payment_method_id]);
+  if (!method.rowCount) throw new AppError(422, 'Forma de pagamento inválida');
   const row = await insert(db, 'expenses', { ...data, user_id: req.user.id });
   await insert(db, 'cash_transactions', {
     direction: 'OUT', amount: row.amount, money_location: UNIFIED_LOCATION, payment_method_id: row.payment_method_id,

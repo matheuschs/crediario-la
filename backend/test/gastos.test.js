@@ -46,7 +46,9 @@ test('gastos: saída no caixa, repetição, cartão de crédito e estorno', asyn
   await call('/expenses', body, key);
   assert.equal(await cash(), '-25.50');
   const credit = methods.find((m) => m.code === 'CREDIT_CARD');
-  assert.equal((await call('/expenses', { ...body, payment_method_id: credit.id })).status, 422);
+  const creditRes = await call('/expenses', { ...body, payment_method_id: credit.id });
+  assert.equal(creditRes.status, 201);
+  assert.equal((await call(`/expenses/${(await creditRes.json()).id}/reverse`, { reason: 'teste' })).status, 201);
   assert.equal((await call('/expenses', { ...body, classification: 'BUSINESS' })).status, 422);
   const range = `from=${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })}&to=${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })}`;
   assert.equal((await get(`/expenses?${range}`)).summary.total, '25.50');
