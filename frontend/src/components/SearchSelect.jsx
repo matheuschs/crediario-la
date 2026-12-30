@@ -65,6 +65,9 @@ export default function SearchSelect({
 
   const filtered = useMemo(() => options.filter((o) =>
     !query || norm(`${o.keywords ?? ''} ${typeof o.label === 'string' ? o.label : ''}`).includes(norm(query))), [options, query]);
+  // dentro de um <dialog> (top layer), o portal precisa viver no próprio dialog
+  // para não ficar atrás dele; position:fixed evita o corte pelo overflow
+  const portalRoot = ref.current?.closest('dialog') ?? document.body;
   const current = options.find((o) => String(o.value) === String(selected));
 
   function pick(option) {
@@ -111,7 +114,7 @@ export default function SearchSelect({
             {!filtered.length && <li className="ss-empty">Nenhum resultado para “{query}”</li>}
           </ul>
         </div>,
-        document.body,
+        portalRoot,
       )}
     </div>
   );
