@@ -105,7 +105,7 @@ export default function Credit({ me }) {
             <label>Cliente
               <SearchSelect name="customer" required placeholder="Escolha o cliente"
                 searchPlaceholder="Buscar cliente por nome ou CPF…"
-                options={opt(customers, (c) => `${c.full_name} (${c.cpf})`, (c) => `${c.full_name} ${c.cpf}`)} />
+                options={opt(customers, (c) => `${c.full_name}${c.cpf ? ` (${c.cpf})` : ''}`, (c) => `${c.full_name} ${c.cpf ?? ''}`)} />
             </label>
             <div className="form-actions"><button>Abrir ficha</button><button type="button" onClick={() => setPicking(false)}>Cancelar</button></div>
           </form>

@@ -237,7 +237,7 @@ export default function Sales({ me }) {
             <label>Cliente (opcional)
               <SearchSelect name="customer_id" value={form.customer_id} onChange={(e) => setForm({ ...form, customer_id: e.target.value })}
                 placeholder="Não identificado" clearLabel="Não identificado" searchPlaceholder="Buscar cliente por nome ou CPF…"
-                options={opt(options.customers, (c) => `${c.full_name} (${c.cpf})`, (c) => `${c.full_name} ${c.cpf}`)} />
+                options={opt(options.customers, (c) => `${c.full_name}${c.cpf ? ` (${c.cpf})` : ''}`, (c) => `${c.full_name} ${c.cpf ?? ''}`)} />
             </label>
             {form.items.map((item, i) => (
               <fieldset key={i}>

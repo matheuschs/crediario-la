@@ -5,7 +5,7 @@ export const pages = {
   customers: {
     title: 'Clientes', newLabel: 'Novo cliente', adminWrites: false,
     columns: [['full_name', 'Nome'], ['cpf', 'CPF'], ['phone', 'Telefone']],
-    fields: [['full_name', 'Nome completo', true], ['cpf', 'CPF', true], ['phone', 'Telefone'], ['street', 'Rua'],
+    fields: [['full_name', 'Nome completo', true], ['cpf', 'CPF'], ['phone', 'Telefone'], ['street', 'Rua'],
       ['street_number', 'Número'], ['district', 'Bairro'], ['city', 'Cidade']],
   },
   products: {

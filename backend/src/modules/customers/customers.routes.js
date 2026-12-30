@@ -10,9 +10,13 @@ function validCpf(cpf) {
   });
 }
 
+const cpfSchema = z.string().trim().transform((v) => v.replace(/[.\-\s]/g, ''))
+  .refine((v) => v === '' || validCpf(v), 'CPF inválido')
+  .transform((v) => v || null);
+
 const schema = z.object({
   full_name: required(150),
-  cpf: z.string().transform((v) => v.replace(/[.\-\s]/g, '')).refine(validCpf, 'CPF inválido'),
+  cpf: cpfSchema.nullish(),
   phone: optional(20), street: optional(120), street_number: optional(20), district: optional(120), city: optional(120),
 });
 
