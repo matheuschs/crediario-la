@@ -6,13 +6,13 @@ import { authenticate, requireRole } from '../../middlewares/auth.middleware.js'
 import { AppError } from '../../utils/AppError.js';
 import { insert } from '../../utils/crud.js';
 import { UNIFIED_LOCATION, location } from '../../utils/cash.js';
-import { id, money, required } from '../../utils/fields.js';
+import { id, money, required, requiredId } from '../../utils/fields.js';
 import { idempotent } from '../../utils/idempotency.js';
 
 export { location };
 const positive = money.refine((v) => Number(v) > 0, 'O valor deve ser maior que zero');
 const opening = z.object({ amount: positive, money_location: location.optional() });
-const manual = opening.extend({ direction: z.enum(['IN', 'OUT']), payment_method_id: id, description: required(200) });
+const manual = opening.extend({ direction: z.enum(['IN', 'OUT']), payment_method_id: requiredId, description: required(200) });
 
 export const cashRoutes = Router()
   .use(authenticate, requireRole('ADMIN'))

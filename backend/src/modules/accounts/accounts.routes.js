@@ -5,7 +5,7 @@ import { env } from '../../config/env.js';
 import { authenticate, requireRole } from '../../middlewares/auth.middleware.js';
 import { AppError } from '../../utils/AppError.js';
 import { insert } from '../../utils/crud.js';
-import { id, money, required } from '../../utils/fields.js';
+import { id, money, required, requiredId } from '../../utils/fields.js';
 import { idempotent } from '../../utils/idempotency.js';
 import { transaction } from '../../utils/transaction.js';
 import { payAccount, reversePayment } from './accounts.service.js';
@@ -14,7 +14,7 @@ const PAGE = 10;
 const classification = z.enum(['PERSONAL', 'BUSINESS']);
 const positive = money.refine((v) => Number(v) > 0, 'O valor deve ser maior que zero');
 const account = z.object({
-  description: required(190), supplier_id: z.union([id, z.literal('')]).optional(), classification, category_id: id, amount: positive,
+  description: required(190), supplier_id: z.union([id, z.literal('')]).optional(), classification, category_id: requiredId, amount: positive,
   due_date: z.string().date('Data inválida'),
   installments: z.coerce.number().int().min(1).max(360).default(1),
 });
@@ -107,7 +107,7 @@ export const accountsRoutes = Router()
     return { created: rows.length };
   }))
   .post('/:id/payments', idempotent((req, db) => {
-    const data = z.object({ amount: positive, payment_method_id: id }).parse(req.body);
+    const data = z.object({ amount: positive, payment_method_id: requiredId }).parse(req.body);
     return payAccount(db, {
       accountId: id.parse(req.params.id), amount: data.amount, methodId: data.payment_method_id, userId: req.user.id,
     });

@@ -153,7 +153,7 @@ export default function Purchases({ onNavigate }) {
                   <SearchSelect name="mode" value={mode} onChange={(e) => setMode(e.target.value)}
                     options={pairs({ CASH: 'À vista (sai do caixa agora)', TERM: 'A prazo ou parcelado' })} />
                 </label>
-                {mode === 'CASH' ? <Method methods={options.methods} /> : (
+                {mode === 'CASH' ? <Method methods={options.methods} required /> : (
                   <>
                     <label>Primeiro vencimento<input name="due_date" type="date" required /></label>
                     <label>Número de parcelas<input name="installments" type="number" min="1" max="360" defaultValue="1" required /></label>

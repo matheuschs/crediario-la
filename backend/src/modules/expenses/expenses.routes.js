@@ -5,14 +5,14 @@ import { env } from '../../config/env.js';
 import { authenticate, requireRole } from '../../middlewares/auth.middleware.js';
 import { AppError } from '../../utils/AppError.js';
 import { insert } from '../../utils/crud.js';
-import { id, money, required } from '../../utils/fields.js';
+import { id, money, required, requiredId } from '../../utils/fields.js';
 import { idempotent } from '../../utils/idempotency.js';
 import { UNIFIED_LOCATION } from '../../utils/cash.js';
 
 const PAGE = 10;
 const classification = z.enum(['PERSONAL', 'BUSINESS']);
 const expense = z.object({
-  description: required(190), classification, category_id: id, payment_method_id: id,
+  description: required(190), classification, category_id: requiredId, payment_method_id: requiredId,
   amount: money.refine((v) => Number(v) > 0, 'O valor deve ser maior que zero'),
 });
 

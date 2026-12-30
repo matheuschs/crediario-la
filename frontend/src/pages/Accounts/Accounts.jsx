@@ -191,7 +191,7 @@ export default function Accounts() {
                 <>
                   <form key={detail.id + detail.balance} onSubmit={submit(`/accounts/${open.id}/payments`)}>
                     <label>Valor a pagar<input name="amount" inputMode="decimal" defaultValue={detail.balance} required /></label>
-                    <Method methods={options.methods} />
+                    <Method methods={options.methods} required />
                     <div className="form-actions"><button disabled={busy}>Pagar</button></div>
                   </form>
                   <p><button type="button" disabled={busy} onClick={async () => { if (await send(`/accounts/${open.id}/cancel`, {})) setOpen(null); }}>Cancelar esta conta</button></p>

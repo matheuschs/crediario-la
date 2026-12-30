@@ -156,7 +156,7 @@ export default function Expenses() {
             <label>Categoria<SearchSelect name="category_id" required searchPlaceholder="Buscar categoria…"
               options={opt(options.categories.filter((c) => c.classification === kind))} /></label>
             <label>Valor<input name="amount" inputMode="decimal" required /></label>
-            <Method methods={options.methods} />
+            <Method methods={options.methods} required />
             <div className="form-actions"><button disabled={busy}>Registrar gasto</button><button type="button" onClick={close}>Cancelar</button></div>
           </form>
         </Modal>

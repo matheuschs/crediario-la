@@ -137,7 +137,7 @@ export default function Cash() {
             <label>Tipo<SearchSelect name="direction" defaultValue="IN" options={pairs({ IN: 'Entrada', OUT: 'Saída' })} /></label>
             <label>Valor<input name="amount" inputMode="decimal" required /></label>
             <label>Descrição<input name="description" required maxLength="200" /></label>
-            <Method methods={methods} />
+            <Method methods={methods} required />
             <div className="form-actions"><button disabled={busy}>Lançar</button><button type="button" onClick={() => setManual(false)}>Cancelar</button></div>
           </form>
         </Modal>
