@@ -3,7 +3,12 @@ import { env } from '../../config/env.js';
 
 export const pushEnabled = Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
 export const vapidPublicKey = env.VAPID_PUBLIC_KEY ?? null;
-if (pushEnabled) webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+if (pushEnabled) {
+  const subject = /^(mailto:|https?:\/\/)/i.test(env.VAPID_SUBJECT)
+    ? env.VAPID_SUBJECT
+    : `mailto:${env.VAPID_SUBJECT}`;
+  webpush.setVapidDetails(subject, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+}
 
 const brl = (v) => Number(v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
