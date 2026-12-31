@@ -20,6 +20,7 @@ import { creditRoutes } from './modules/credit/credit.routes.js';
 import { expensesRoutes } from './modules/expenses/expenses.routes.js';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes.js';
 import { notificationRoutes } from './modules/notifications/notification.routes.js';
+import { calendarRoutes } from './modules/calendar/calendar.routes.js';
 
 const api = Router();
 api.use((req, res, next) => { req.id = randomUUID(); res.set('Cache-Control', 'no-store'); next(); });
@@ -28,7 +29,7 @@ api
   .use('/suppliers', suppliersRoutes).use('/products', productsRoutes).use('/stock', stockRoutes)
   .use('/cash', cashRoutes).use('/accounts', accountsRoutes).use('/purchases', purchasesRoutes)
   .use('/sales', salesRoutes).use('/credit', creditRoutes).use('/expenses', expensesRoutes)
-  .use('/dashboard', dashboardRoutes).use('/notifications', notificationRoutes);
+  .use('/dashboard', dashboardRoutes).use('/notifications', notificationRoutes).use('/calendar', calendarRoutes);
 
 export const app = express();
 if (env.TRUST_PROXY) app.set('trust proxy', 1);

@@ -20,7 +20,7 @@ function Status({ balance, overdue }) {
   return <span className={`badge ${cls}`}>{label}</span>;
 }
 
-export default function Accounts() {
+export default function Accounts({ focusAccount }) {
   const [options, setOptions] = useState({ categories: [], methods: [], suppliers: [] });
   const [data, setData] = useState({ rows: [], count: 0, page_size: 10 });
   const [summary, setSummary] = useState(null);
@@ -64,6 +64,10 @@ export default function Accounts() {
     setDetail(null); setPayments([]); setReason('');
     if (open) { api(`/accounts/${open.id}`).then(setDetail).catch(fail); api(`/accounts/${open.id}/payments`).then(setPayments).catch(fail); }
   }, [open?.id]);
+  useEffect(() => {
+    if (!focusAccount) return;
+    api(`/accounts/${focusAccount}`).then((d) => setOpen({ id: d.id, title: d.description })).catch(fail);
+  }, [focusAccount]);
 
   async function toggle(key) {
     if (key in expanded) { setExpanded(({ [key]: _, ...rest }) => rest); return; }

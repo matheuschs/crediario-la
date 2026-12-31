@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, Boxes, FileText, HandCoins, KeyRound, LayoutDashboard, LogOut, Package, Receipt, ShieldCheck, ShoppingCart, Truck, UserRound, Wallet } from 'lucide-react';
+import { Bell, Boxes, CalendarDays, FileText, HandCoins, KeyRound, LayoutDashboard, LogOut, Package, Receipt, ShieldCheck, ShoppingCart, Truck, UserRound, Wallet } from 'lucide-react';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import { setStoreTimezone } from './utils/dates.js';
 import { api } from './services/api.js';
@@ -17,10 +17,12 @@ import Users from './pages/Users/Users.jsx';
 import Account from './pages/Account/Account.jsx';
 import Alerts from './pages/Alerts/Alerts.jsx';
 import { registerServiceWorker } from './services/push.js';
+import Calendar from './pages/Calendar/Calendar.jsx';
+import CalendarDay from './pages/Calendar/CalendarDay.jsx';
 
 // [chave, rótulo, ícone, só empresário]
 const MENU = [
-  ['Operação', [['dashboard', 'Painel', LayoutDashboard, true], ['alerts', 'Alertas', Bell, true], ['sales', 'Vendas', ShoppingCart], ['credit', 'Crediário', HandCoins], ['customers', 'Clientes', UserRound]]],
+  ['Operação', [['dashboard', 'Painel', LayoutDashboard, true], ['alerts', 'Alertas', Bell, true], ['calendar', 'Calendário', CalendarDays], ['sales', 'Vendas', ShoppingCart], ['credit', 'Crediário', HandCoins], ['customers', 'Clientes', UserRound]]],
   ['Estoque', [['products', 'Produtos', Package], ['suppliers', 'Fornecedores', Truck], ['purchases', 'Mercadorias', Boxes, true]]],
   ['Financeiro', [['cash', 'Caixa', Wallet, true], ['accounts', 'Contas', FileText, true], ['expenses', 'Gastos', Receipt, true]]],
   ['Sistema', [['users', 'Usuários', ShieldCheck, true], ['account', 'Minha senha', KeyRound]]],
@@ -29,8 +31,18 @@ const MENU = [
 export default function App() {
   const [user, setUser] = useState(undefined);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab'));
+  const initial = () => Object.fromEntries(new URLSearchParams(window.location.search));
+  const [tab, setTab] = useState(() => initial().tab);
+  const [params, setParams] = useState(initial);
   const [unread, setUnread] = useState(0);
+
+  function navigate(next, nextParams = {}) {
+    setError('');
+    setTab(next);
+    setParams(nextParams);
+    const q = new URLSearchParams({ tab: next, ...nextParams });
+    window.history.replaceState(null, '', `${window.location.pathname}?${q}`);
+  }
 
   useEffect(() => {
     api('/auth/me').then((u) => {
@@ -51,7 +63,7 @@ export default function App() {
       else setError(e.message);
     }
   }
-  const leave = () => { setUser(null); setTab(null); };
+  const leave = () => { setUser(null); setTab(null); setParams({}); };
 
   if (user === undefined) return <p className="loading">Carregando…</p>;
   if (!user) return <Login onLogin={(u) => { setError(''); setStoreTimezone(u.store_timezone); setUser(u); }} initialError={error} />;
@@ -59,10 +71,14 @@ export default function App() {
   const admin = user.role === 'ADMIN';
   const current = tab ?? (admin ? 'dashboard' : 'sales');
   const pages = {
-    dashboard: <Dashboard onNavigate={setTab} />, alerts: <Alerts onNavigate={setTab} onUnread={setUnread} />,
-    sales: <Sales me={user} />, credit: <Credit me={user} />, purchases: <Purchases onNavigate={setTab} />,
+    dashboard: <Dashboard onNavigate={navigate} />, alerts: <Alerts onNavigate={navigate} onUnread={setUnread} />,
+    calendar: <Calendar onNavigate={navigate} />,
+    'calendar-day': <CalendarDay day={params.day} onNavigate={navigate} onBack={() => navigate('calendar')} />,
+    sales: <Sales me={user} />, credit: <Credit me={user} focusCustomer={params.customer} />,
+    purchases: <Purchases onNavigate={navigate} />,
     customers: <Records kind="customers" me={user} />, products: <Products me={user} />, suppliers: <Records kind="suppliers" me={user} />,
-    cash: <Cash />, accounts: <Accounts />, expenses: <Expenses />, users: <Users me={user} />, account: <Account onChanged={leave} />,
+    cash: <Cash />, accounts: <Accounts focusAccount={params.account} />, expenses: <Expenses />,
+    users: <Users me={user} />, account: <Account onChanged={leave} />,
   };
 
   return (
@@ -76,7 +92,7 @@ export default function App() {
               <div key={group} className="group">
                 <span>{group}</span>
                 {visible.map(([key, label, Icon]) => (
-                  <button key={key} aria-current={current === key ? 'page' : undefined} onClick={() => { setError(''); setTab(key); }}>
+                  <button key={key} aria-current={current === key ? 'page' : undefined} onClick={() => navigate(key)}>
                     <Icon size={18} aria-hidden="true" />{label}
                     {key === 'alerts' && unread > 0 && <span className="nav-badge">{unread}</span>}
                   </button>

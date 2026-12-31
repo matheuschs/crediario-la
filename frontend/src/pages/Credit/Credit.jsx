@@ -14,7 +14,7 @@ import Sheet from './Sheet.jsx';
 import SearchSelect from '../../components/SearchSelect.jsx';
 import { opt, pairs } from '../../components/options.js';
 
-export default function Credit({ me }) {
+export default function Credit({ me, focusCustomer }) {
   const [debtors, setDebtors] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [methods, setMethods] = useState([]);
@@ -30,8 +30,15 @@ export default function Credit({ me }) {
   const load = () => api('/credit/customers').then((d) => { setDebtors(d); setError(''); }).catch((e) => setError(e.message));
   useEffect(() => {
     load();
-    api('/sales/options').then((o) => { setMethods(o.methods); setCustomers(o.customers); }).catch((e) => setError(e.message));
-  }, []);
+    api('/sales/options').then((o) => {
+      setMethods(o.methods);
+      setCustomers(o.customers);
+      if (focusCustomer) {
+        const found = o.customers.find((c) => String(c.id) === String(focusCustomer));
+        if (found) setOpen(found);
+      }
+    }).catch((e) => setError(e.message));
+  }, [focusCustomer]);
   useEffect(() => { setPage(1); }, [term, situation, sort]);
 
   const filtered = useMemo(() => {
