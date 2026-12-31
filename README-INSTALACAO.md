@@ -82,6 +82,16 @@ A aba **Alertas** (somente empresário) reúne avisos de **parcelas de clientes 
 
 Não há mais separação entre "Dinheiro na loja" e "Banco": todas as entradas e saídas compõem **um único saldo total** exibido no Caixa. A migration `015_dinheiro_unico.sql` consolida os lançamentos existentes e a abertura de saldo; após ela, novos lançamentos usam sempre o local único.
 
+## Uso offline no celular (PWA)
+
+O sistema pode ser instalado na Tela de Início do celular (Android e iPhone) e continua utilizável sem internet:
+
+- **Consulta:** as telas já carregadas ficam disponíveis com os últimos dados salvos no aparelho (IndexedDB), com o aviso “Sem conexão — exibindo dados salvos”.
+- **Lançamentos:** vendas, recebimentos, compras, gastos, contas etc. registrados offline entram numa fila local com `Idempotency-Key` e são enviados automaticamente ao reconectar, **sem duplicar**. O servidor revalida cada lançamento (estoque, saldo, CPF, permissões); se algum for recusado, aparece na tela **Sincronização offline** para corrigir ou descartar.
+- No topo, o indicador de pendências mostra quantos lançamentos aguardam envio; nele também há **Sincronizar agora**, **Tentar novamente**, **Descartar** e **Apagar dados locais** (LGPD).
+- Ao trocar de usuário ou sair do sistema, o cache e a fila daquele perfil são apagados do aparelho.
+- No iPhone, para receber notificações push com o app fechado, instale via **Compartilhar → Adicionar à Tela de Início** (iOS 16.4+).
+
 ## Segurança operacional
 
 - Mantenha o sistema operacional, Docker e PostgreSQL atualizados.

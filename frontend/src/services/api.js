@@ -1,15 +1,42 @@
-// Por padrão usa /api (proxy do Vite no dev e rewrite da Vercel em produção).
-// Se quiser chamar a API em outro domínio, defina VITE_API_URL na build do frontend.
-const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+import { http, uuid } from './http.js';
+import { cacheClear, cacheGet, cacheSet, enqueue } from '../offline/db.js';
 
-export async function api(path, { method = 'GET', body, key } = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    credentials: 'include',
-    headers: { ...(body && { 'Content-Type': 'application/json' }), ...(key && { 'Idempotency-Key': key }) },
-    body: body && JSON.stringify(body),
-  });
-  const data = res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) throw Object.assign(new Error(data?.error ?? 'Não foi possível falar com o servidor'), { status: res.status });
-  return data;
+// API offline-first:
+// - GET tenta a rede e guarda o último resultado no IndexedDB; sem rede devolve o cache
+// - POST/PATCH/DELETE sem rede entram na fila com Idempotency-Key e são enviados ao reconectar
+export async function api(path, { method = 'GET', body, key, retry = false, offline = true } = {}) {
+  const cacheKey = `GET ${path}`;
+  if (method === 'GET') {
+    if (navigator.onLine === false) {
+      const cached = await cacheGet(cacheKey);
+      if (cached !== undefined) return cached;
+      throw new Error('Sem conexão e sem dados salvos para esta tela.');
+    }
+    try {
+      const data = await http(path, { method, retry });
+      await cacheSet(cacheKey, data);
+      return data;
+    } catch (e) {
+      if (e.offline) {
+        const cached = await cacheGet(cacheKey);
+        if (cached !== undefined) return cached;
+      }
+      throw e;
+    }
+  }
+
+  if (navigator.onLine !== false) {
+    try {
+      const data = await http(path, { method, body, key, retry });
+      await cacheClear();
+      return data;
+    } catch (e) {
+      if (!e.offline || !offline) throw e;
+    }
+  }
+
+  const idempotencyKey = key ?? uuid();
+  await enqueue({ method, path, body, key: idempotencyKey });
+  window.dispatchEvent(new CustomEvent('offline-queued'));
+  return { queued: true, key: idempotencyKey };
 }

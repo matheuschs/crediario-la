@@ -19,6 +19,9 @@ import Alerts from './pages/Alerts/Alerts.jsx';
 import { registerServiceWorker } from './services/push.js';
 import Calendar from './pages/Calendar/Calendar.jsx';
 import CalendarDay from './pages/Calendar/CalendarDay.jsx';
+import SyncStatus from './components/SyncStatus.jsx';
+import { bindUser, clearAll } from './offline/db.js';
+import { syncOutbox } from './offline/sync.js';
 
 // [chave, rótulo, ícone, só empresário]
 const MENU = [
@@ -45,28 +48,38 @@ export default function App() {
   }
 
   useEffect(() => {
-    api('/auth/me').then((u) => {
+    api('/auth/me').then(async (u) => {
       setError(''); setStoreTimezone(u.store_timezone); setUser(u);
-      if (u.role === 'ADMIN') registerServiceWorker();
+      await bindUser(u.id);
+      syncOutbox();
+      registerServiceWorker();
     }).catch((e) => {
       setUser(null);
       if (e.status !== 401) setError(e.message);
     });
   }, []);
 
+  const expireSession = () => { setUser(null); setTab(null); setParams({}); };
+
   async function logout() {
     try {
-      await api('/auth/logout', { method: 'POST' });
-      setUser(null);
+      await syncOutbox();
+      await api('/auth/logout', { method: 'POST', offline: false });
     } catch (e) {
-      if (e.status === 401) setUser(null);
-      else setError(e.message);
+      if (e.status !== 401) setError(e.message);
     }
+    await clearAll();
+    expireSession();
   }
-  const leave = () => { setUser(null); setTab(null); setParams({}); };
+  const leave = async () => { await clearAll(); expireSession(); };
 
   if (user === undefined) return <p className="loading">Carregando…</p>;
-  if (!user) return <Login onLogin={(u) => { setError(''); setStoreTimezone(u.store_timezone); setUser(u); }} initialError={error} />;
+  if (!user) return <Login onLogin={async (u) => {
+    setError(''); setStoreTimezone(u.store_timezone); setUser(u);
+    await bindUser(u.id);
+    registerServiceWorker();
+    syncOutbox();
+  }} initialError={error} />;
 
   const admin = user.role === 'ADMIN';
   const current = tab ?? (admin ? 'dashboard' : 'sales');
@@ -103,6 +116,7 @@ export default function App() {
         </nav>
       </aside>
       <div className="content">
+        <SyncStatus onUnauthorized={expireSession} />
         <header>
           <ThemeToggle />
           <span>{user.name} <small>{admin ? 'Empresário' : 'Funcionário'}</small></span>

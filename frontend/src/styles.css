@@ -391,6 +391,12 @@ table.sub th { background: var(--table-head); }
   .table-card > h2, .pager { padding-inline: 1rem; }
 }
 
+/* modo offline e fila de sincronização */
+.offline-banner { display: flex; align-items: center; gap: .6rem; padding: .6rem 1.5rem; background: var(--b-draft-bg);
+  color: var(--b-draft-fg); font-weight: 700; font-size: .9rem; border-bottom: 1px solid var(--line); }
+.sync-chip { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.5rem; padding: .4rem .9rem;
+  background: var(--surface); color: var(--action-text); border: 1.5px solid var(--field-border); font-size: .9rem; }
+
 /* calendário de compromissos (parcelas e contas) */
 .cal-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; margin-bottom: 1rem; }
 .cal-toolbar label { min-width: 12rem; }
