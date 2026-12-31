@@ -1,3 +1,10 @@
+# Deploy
+
+- **Railway (recomendado, serviço único):** app + PostgreSQL no mesmo lugar, sem Vercel, Render ou Neon — veja [Deploy único na Railway](#deploy-único-na-railway-recomendado) no fim deste arquivo.
+- **Vercel + Render + Neon:** três serviços separados, descritos abaixo.
+
+---
+
 # Deploy em três serviços: Vercel + Render + Neon
 
 ```
@@ -136,6 +143,39 @@ Depois do seed, **remova `ADMIN_PASSWORD`** das variáveis da Render (ela só é
 - **Primeira requisição lenta:** normal (Render acorda + Neon retoma do scale-to-zero). Se quiser evitar, configure um monitor externo fazendo GET em `/healthz` a cada 10 minutos — cuidado: isso mantém a Render ligada quase o mês inteiro e consome ~720 das 750 horas gratuitas.
 - **Migrations falham com erro de pooler:** use a URL **direta** do Neon, nunca a `-pooler`.
 
-## Alternativa Railway (se quiser voltar)
+## Deploy único na Railway (recomendado)
 
-O único valor que muda na Vercel é `BACKEND_URL=https://SEU-BACKEND.up.railway.app`. No backend da Railway use `DATABASE_URL=${{ Postgres.DATABASE_URL }}`, `DATABASE_PUBLIC_URL` apenas para ferramentas externas, e as demais variáveis iguais às do passo 2. O `vercel.json` e o código não precisam ser alterados.
+Um único serviço na Railway roda **backend + frontend + PostgreSQL**, com HTTPS em `*.up.railway.app` (ou domínio próprio). Não precisa de Vercel, Render nem Neon, e o `railway.json` da raiz já define build por `Dockerfile`, migrations automáticas no boot e `/healthz`.
+
+1. Crie conta em [railway.app](https://railway.app) (login com GitHub) → **New Project → Deploy from GitHub repo** → selecione `matheuschs/credit-system`.
+2. No projeto, **+ New → Database → Add PostgreSQL**. A Railway cria um serviço `Postgres` e injeta `DATABASE_URL` no projeto.
+3. Selecione o serviço da aplicação → **Variables → + Add Variable → Add Reference** → `DATABASE_URL` = `${{ Postgres.DATABASE_URL }}` (a Railway conecta pela rede interna; **não** use URL pooler e **não** defina `DATABASE_URL_UNPOOLED`).
+4. Ainda em **Variables** do serviço da aplicação, adicione:
+
+   | Variável | Valor |
+   |---|---|
+   | `JWT_SECRET` | gere com `openssl rand -hex 48` |
+   | `NODE_ENV` | `production` |
+   | `COOKIE_SECURE` | `true` |
+   | `COOKIE_SAMESITE` | `strict` |
+   | `TRUST_PROXY` | `true` |
+   | `STORE_TIMEZONE` | `America/Sao_Paulo` |
+   | `CORS_ORIGIN` | `https://SEU-APP.up.railway.app` (ou seu domínio final) |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | opcionais, para notificações push: gere com `cd backend && node -e "console.log(require('web-push').generateVAPIDKeys())"` e use `mailto:seu@email.com` |
+
+   **Não defina `PORT`**: a Railway injeta a porta e o backend já usa `process.env.PORT`.
+
+5. Em **Settings → Networking → Generate Domain**, pegue `https://SEU-APP.up.railway.app`. Se quiser domínio próprio, clique em **Add Custom Domain** e aponte o CNAME conforme instruído.
+6. O deploy dispara sozinho a cada `git push`. O `startCommand` roda `npm run migrate --prefix backend && npm start --prefix backend`, então **as migrations são aplicadas automaticamente antes de abrir o servidor** (é idempotente; se o Postgres ainda estiver subindo, a política de reinício tenta de novo).
+7. Teste:
+
+   ```bash
+   curl https://SEU-APP.up.railway.app/healthz
+   # {"ok":true}
+   ```
+
+   Entre no domínio, faça login e confira que o frontend, o Caixa e os Alertas carregam normalmente.
+
+> **Se quiser manter a Vercel na frente da Railway:** configure `BACKEND_URL=https://SEU-APP.up.railway.app` na Vercel e `CORS_ORIGIN=https://SEU-APP.vercel.app` na Railway; o `vercel.json` não precisa mudar. Nesse caso o deploy único acima já entrega o frontend também, então a Vercel é opcional.
+
+> **Se usar o Neon com a Railway:** defina `DATABASE_URL` para a URL **pooled** do Neon e `DATABASE_URL_UNPOOLED` para a URL **direta** (usada pelas migrations no boot). Com o Postgres da Railway, nenhuma dessas distinções é necessária.
