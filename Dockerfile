@@ -8,4 +8,4 @@ COPY . .
 RUN npm run build --prefix frontend
 ENV NODE_ENV=production
 EXPOSE 3001
-CMD ["npm", "start", "--prefix", "backend"]
+CMD ["sh", "-c", "npm run migrate --prefix backend && npm start --prefix backend"]
